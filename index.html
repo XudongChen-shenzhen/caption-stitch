@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CaptionStitch / 字幕分镜拼图</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-main">
+        <header class="brand">
+          <div>
+            <h1>CaptionStitch</h1>
+            <p>字幕分镜拼图</p>
+          </div>
+          <button id="resetBtn" class="icon-button" type="button" title="重置布局">↺</button>
+        </header>
+
+        <section class="panel">
+          <div class="panel-title">
+            <h2>素材</h2>
+            <div class="button-row">
+              <button id="clearImagesBtn" type="button">清空</button>
+              <label class="file-button">
+                <input id="fileInput" type="file" accept="image/*" multiple />
+                新增导入
+              </label>
+            </div>
+          </div>
+          <div id="imageList" class="image-list empty"></div>
+        </section>
+
+        <section class="panel calibration-panel">
+          <div class="panel-title">
+            <h2>字幕高度校准</h2>
+          </div>
+          <label>
+            <span class="field-label">参考截图 <span class="info-dot" tabindex="0" data-tooltip="选择一张典型截图，拖动分割线标记画面区和字幕区的边界。">i</span></span>
+            <select id="calibrationImage"></select>
+          </label>
+          <div id="calibrationPreview" class="calibration-preview">
+            <span>导入截图后可拖动分割线</span>
+            <img id="calibrationImg" alt="" draggable="false" />
+            <div id="calibrationLine" class="calibration-line"></div>
+            <input id="splitPercent" type="range" min="5" max="99" step="0.1" value="76" />
+          </div>
+          <p id="calibrationMeta">源底部 24%，字幕条高 96px</p>
+        </section>
+
+        <section class="panel settings-panel layout-adjust-panel">
+          <div class="panel-title">
+            <h2>布局调整</h2>
+          </div>
+          <div class="layout-adjust-grid">
+            <label>
+              <span class="field-label">列数 <span class="info-dot" tabindex="0" data-tooltip="设置最终拼图每行有几列。">i</span></span>
+              <input id="columns" type="number" min="1" max="6" step="1" value="2" />
+            </label>
+            <label>
+              <span class="field-label">每格张数 <span class="info-dot" tabindex="0" data-tooltip="可输入单个数字，如 3；也可用逗号分隔多个格子，如 2,3,1，后续格子沿用最后一个数。">i</span></span>
+              <input id="groupSize" type="text" inputmode="numeric" value="3" placeholder="3 或 2,3,1" />
+            </label>
+          </div>
+          <details>
+            <summary>更多设置</summary>
+            <div class="settings-grid">
+              <label>
+                <span class="field-label">宽度 <span class="info-dot" tabindex="0" data-tooltip="拼图画布宽度，不是导出缩放尺寸。导出时还可以单独调整最终图片大小。">i</span></span>
+                <input id="outputWidth" type="number" min="480" max="5000" step="16" value="1536" />
+              </label>
+              <label>
+                <span>间距</span>
+                <input id="gap" type="number" min="0" max="80" step="1" value="0" />
+              </label>
+              <label>
+                <span>背景</span>
+                <input id="background" type="color" value="#000000" />
+              </label>
+              <label>
+                <span class="field-label">空格子 <span class="info-dot" tabindex="0" data-tooltip="没有截图的格子使用填充色，或保持透明。">i</span></span>
+                <select id="emptyFill">
+                  <option value="color">填充颜色</option>
+                  <option value="transparent">透明</option>
+                </select>
+              </label>
+              <label>
+                <span>空格色</span>
+                <input id="emptyColor" type="color" value="#000000" />
+              </label>
+              <label>
+                <span class="field-label">短格补齐 <span class="info-dot" tabindex="0" data-tooltip="同一行内格子张数不同导致短格多出空间时，可选择画面延展，或让多出区域跟随背景/透明。">i</span></span>
+                <select id="stackGapFill">
+                  <option value="stretch">画面延展</option>
+                  <option value="background">跟随背景</option>
+                </select>
+              </label>
+              <label>
+                <span>画面</span>
+                <select id="defaultFit">
+                  <option value="cover">填满裁切</option>
+                  <option value="contain">完整留边</option>
+                </select>
+              </label>
+              <label>
+                <span>格式</span>
+                <select id="exportType">
+                  <option value="image/png">PNG</option>
+                  <option value="image/jpeg">JPG</option>
+                </select>
+              </label>
+            </div>
+          </details>
+        </section>
+
+        </div>
+
+        <section class="panel action-panel">
+          <button id="updateBoardBtn" class="primary update-action" type="button">更新拼图</button>
+          <button id="exportBtn" class="primary" type="button">导出图片</button>
+          <button id="saveConfigBtn" type="button">导出配置</button>
+          <label class="config-button">
+            <input id="loadConfigInput" type="file" accept="application/json" />
+            导入配置
+          </label>
+        </section>
+      </aside>
+
+      <main class="workspace layout-collapsed">
+        <section class="layout-panel">
+          <div class="layout-header">
+            <div>
+              <h2>详细布局</h2>
+              <p id="canvasMeta">1536 × 0</p>
+            </div>
+            <div class="button-row">
+              <button id="toggleLayoutBtn" class="layout-toggle" type="button">▶</button>
+              <button id="addRowBtn" type="button">添加一行</button>
+            </div>
+          </div>
+          <div id="rowsEditor" class="rows-editor"></div>
+        </section>
+
+        <section class="preview-panel">
+          <div class="preview-toolbar">
+            <div>
+              <h2>预览</h2>
+              <p>编号填图，例如 1,2,3</p>
+            </div>
+            <div class="preview-actions">
+              <div class="zoom-controls" aria-label="预览缩放">
+                <button id="zoomOutBtn" type="button" title="缩小">−</button>
+                <span id="zoomLevel">100%</span>
+                <button id="zoomInBtn" type="button" title="放大">+</button>
+              </div>
+              <button id="fitPreviewBtn" type="button">实际大小</button>
+            </div>
+          </div>
+          <div id="previewStage" class="preview-stage fit">
+            <canvas id="outputCanvas"></canvas>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="exportDialog" class="export-dialog">
+      <form id="exportForm" method="dialog">
+        <div class="dialog-title">
+          <div>
+            <h2>导出图片</h2>
+            <p id="exportSourceSize">当前尺寸 1536 × 0</p>
+          </div>
+          <button id="cancelExportBtn" class="icon-button" type="button" title="关闭">×</button>
+        </div>
+        <div class="export-size-grid">
+          <label>
+            <span>导出宽度</span>
+            <input id="exportWidth" type="number" min="1" max="40000" step="1" />
+          </label>
+          <label>
+            <span>导出高度</span>
+            <input id="exportHeight" type="number" min="1" max="40000" step="1" />
+          </label>
+          <label>
+            <span>比例</span>
+            <select id="exportScale">
+              <option value="1">100%</option>
+              <option value="0.5">50%</option>
+              <option value="2">200%</option>
+              <option value="custom">自定义</option>
+            </select>
+          </label>
+          <label class="check-row">
+            <input id="exportKeepRatio" type="checkbox" checked />
+            <span>锁定比例</span>
+          </label>
+        </div>
+        <div class="dialog-actions">
+          <button id="directExportBtn" type="button">直接导出</button>
+          <button id="confirmExportBtn" class="primary" type="submit">按此尺寸导出</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
